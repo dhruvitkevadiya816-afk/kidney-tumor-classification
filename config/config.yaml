@@ -1,0 +1,163 @@
+# ==============================================================================
+# Multi-Model Kidney Disease Classification Project Configuration
+# Research-Grade Configuration for Reproducible Evaluation across 4 Architectures
+# ==============================================================================
+
+project:
+  name: "kidney-disease-multi-model-ct"
+  version: "1.0.0"
+  description: "Comparative study of VGG16, ResNet50, DenseNet121, and EfficientNetB0 on Kidney CT Scans"
+  seed: 42
+  author: "B.Tech Final Year Research Team"
+
+# Environment and Storage Paths
+# Supports transparent switching between Local Windows and Google Colab
+paths:
+  # Environment flag: 'auto', 'local', or 'colab'
+  # 'auto' automatically detects if running inside Google Colab
+  environment: "auto"
+
+  local:
+    dataset_root: "data/raw"
+    manifest_path: "data/splits/dataset_manifest.csv"
+    checkpoint_dir: "models/checkpoints"
+    results_dir: "results"
+    logs_dir: "logs"
+
+  colab:
+    drive_mount: "/content/drive"
+    drive_project_root: "/content/drive/MyDrive/Kidney_Multi_Model_Project"
+    dataset_root: "/content/drive/MyDrive/Kidney_Multi_Model_Project/data/raw"
+    manifest_path: "/content/drive/MyDrive/Kidney_Multi_Model_Project/data/splits/dataset_manifest.csv"
+    checkpoint_dir: "/content/drive/MyDrive/Kidney_Multi_Model_Project/models/checkpoints"
+    results_dir: "/content/drive/MyDrive/Kidney_Multi_Model_Project/results"
+    logs_dir: "/content/drive/MyDrive/Kidney_Multi_Model_Project/logs"
+
+# Verified Dataset Properties & Fixed Class Mapping
+# STRICT: DO NOT MODIFY SPLITS OR MANIFEST
+dataset:
+  num_classes: 4
+  class_names:
+    - "Normal"
+    - "Cyst"
+    - "Tumor"
+    - "Stone"
+
+  # Exact label encoding required across all models
+  label_mapping:
+    Normal: 0
+    Cyst: 1
+    Tumor: 2
+    Stone: 3
+
+  # Verified dataset statistics for integrity assertion
+  expected_distribution:
+    Normal: 5002
+    Cyst: 3284
+    Tumor: 2283
+    Stone: 1360
+    total: 11929
+
+  expected_splits:
+    train: 8349
+    val: 1790
+    test: 1790
+    total: 11929
+
+# Shared Data Pipeline Parameters
+pipeline:
+  image_size: [224, 224]
+  channels: 3
+  batch_size: 16
+  autotune: true
+  shuffle_buffer_size: 1024
+  seed: 42
+
+# Data Augmentation (Applied ONLY to Training Set, NEVER to Val or Test)
+augmentation:
+  enabled: true
+  horizontal_flip: true
+  vertical_flip: false        # Kept false to preserve anatomical craniocaudal orientation
+  rotation_factor: 0.03       # Approx +/- 10 degrees subtle patient tilt
+  zoom_factor: [-0.05, 0.05]  # +/- 5% FOV variation
+  translation_factor: 0.03    # Subtle scanner centering displacement
+
+# Model Architectures and Hyperparameters
+models:
+  architectures:
+    - "vgg16"
+    - "resnet50"
+    - "densenet121"
+    - "efficientnetb0"
+
+  common:
+    input_shape: [224, 224, 3]
+    weights: "imagenet"
+    include_top: false
+    pooling: "avg"
+    dropout_rate: 0.4
+    dense_units: 256
+    activation: "softmax"
+    loss: "sparse_categorical_crossentropy"
+    metrics: ["accuracy"]
+
+  # Stage 1: Transfer Learning (Feature Extractor frozen, Head training)
+  stage1:
+    epochs: 15
+    optimizer: "adam"
+    learning_rate: 0.001
+
+  # Stage 2: Fine-Tuning (Unfreeze deeper layers, lower learning rate)
+  stage2:
+    epochs: 25
+    optimizer: "adam"
+    learning_rate: 0.0001
+    fine_tune_layers:
+      vgg16: 4          # Unfreeze block5_conv1, block5_conv2, block5_conv3, etc.
+      resnet50: 30       # Unfreeze top residual stage (conv5_block)
+      densenet121: 32    # Unfreeze top dense block (conv5_block)
+      efficientnetb0: 30 # Unfreeze top MBConv blocks
+
+# Training Callbacks
+callbacks:
+  early_stopping:
+    monitor: "val_loss"
+    patience: 7
+    restore_best_weights: true
+    mode: "min"
+
+  reduce_lr:
+    monitor: "val_loss"
+    factor: 0.2
+    patience: 3
+    min_lr: 0.000001
+    mode: "min"
+
+  model_checkpoint:
+    monitor: "val_loss"
+    save_best_only: true
+    mode: "min"
+
+# Evaluation and Model Comparison
+evaluation:
+  selection_metric: "macro_f1"  # Best model selected on validation macro F1-score
+  metrics:
+    - "accuracy"
+    - "macro_precision"
+    - "macro_recall"
+    - "macro_f1"
+    - "weighted_precision"
+    - "weighted_recall"
+    - "weighted_f1"
+    - "per_class_metrics"
+    - "confusion_matrix"
+    - "roc_auc_ovr"
+    - "training_duration_seconds"
+    - "inference_latency_ms"
+
+# Experiment Tracking (Optional MLflow)
+mlflow:
+  enabled: false
+  tracking_uri: "mlruns"
+  experiment_name: "Kidney_CT_Multi_Model_Comparison"
+

@@ -1,0 +1,65 @@
+# Byte-compiled / optimized / DLL files
+__pycache__/
+*.py[cod]
+*$py.class
+*.so
+
+# Environments
+.env
+.env.local
+.venv
+env/
+venv/
+ENV/
+env.bak/
+venv.bak/
+
+# TensorFlow and Model Checkpoints
+*.h5
+*.keras
+*.savedmodel/
+models/checkpoints/*.keras
+models/checkpoints/*.h5
+models/saved_models/
+!models/checkpoints/.gitkeep
+
+# Dataset & Raw Images (Dataset must remain in designated local or Drive storage)
+data/raw/*
+!data/raw/.gitkeep
+!data/splits/dataset_manifest.csv
+
+# Logs & MLflow
+logs/*.log
+mlruns/
+.mlflow/
+
+# Results / Evaluation Exports (Generated during runs)
+results/figures/*.png
+results/figures/*.pdf
+results/metrics/*.json
+results/metrics/*.csv
+!results/figures/.gitkeep
+!results/metrics/.gitkeep
+
+# IDEs and OS
+.vscode/
+.idea/
+*.swp
+.DS_Store
+Thumbs.db
+
+# Jupyter Notebook checkpoints
+.ipynb_checkpoints/
+
+# Node / Frontend
+frontend/node_modules/
+frontend/.next/
+frontend/out/
+frontend/build/
+frontend/.env.local
+
+# Testing and coverage
+.pytest_cache/
+.coverage
+htmlcov/
+
